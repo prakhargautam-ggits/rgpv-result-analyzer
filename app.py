@@ -153,7 +153,7 @@ if uploaded_result is not None and len(uploaded_result):
     st.subheader("4 · Result")
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("Appeared", an["appeared"])
-    k2.metric("Passed", an["passed"], f"{an['grace']} grace", delta_color="off")
+    k2.metric("Passed", an["passed"], help=f"Includes {an['grace']} pass with grace")
     k3.metric("Pass %", f"{an['pass_pct']:.1f}%")
     k4.metric("Failed", an["failed"])
     k5.metric("Avg SGPA", f"{an['avg_sgpa']:.2f}")
