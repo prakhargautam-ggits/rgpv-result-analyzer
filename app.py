@@ -35,15 +35,15 @@ branch = c2.text_input("Branch code", "AL", help="AL = CSE-AIML, CS = CSE, CD = 
 year = c3.text_input("Admission year (2 digits)", "25", max_chars=2)
 semester = c4.selectbox("Semester", list(range(1, 9)), index=0)
 
-mode = st.radio("Students kaise chunne hain?",
-                ["Start – End roll number", "Roll list Excel/CSV upload", "Result Excel pehle se hai (sirf analysis)"],
+mode = st.radio("How do you want to select students?",
+                ["Start – End roll number", "Roll list Excel/CSV upload", "Already have result Excel (analysis only)"],
                 horizontal=True)
 
 enrollments, uploaded_result = [], None
 if mode == "Start – End roll number":
     with st.expander("Advanced (enrollment prefix)", expanded=False):
         prefix = st.text_input("Enrollment prefix", f"{college}{branch}{year}1",
-                               help="Roll number ke aakhri 3 digit se pehle ka hissa. Regular = ...1")
+                               help="Part of the enrollment number before the last 3 digits. Regular students end with 1")
     a, b = st.columns(2)
     start = a.number_input("Start roll (last 3 digits)", 1, 999, 1)
     end = b.number_input("End roll (last 3 digits)", 1, 999, 60)
@@ -51,29 +51,29 @@ if mode == "Start – End roll number":
         enrollments = build_enrollments(prefix, start, end)
         st.caption(f"**{len(enrollments)} students:** {enrollments[0]} … {enrollments[-1]}")
 elif mode == "Roll list Excel/CSV upload":
-    f = st.file_uploader("Roll list (koi bhi column mein enrollment numbers ho)", type=["xlsx", "xls", "csv"])
+    f = st.file_uploader("Roll list (enrollment numbers in any column)", type=["xlsx", "xls", "csv"])
     if f:
         t = pd.read_csv(f, dtype=str) if f.name.lower().endswith(".csv") else pd.read_excel(f, dtype=str, header=None)
         enrollments = enrollments_from_table(t)
-        st.caption(f"**{len(enrollments)} enrollment numbers mile.**" + (f" {enrollments[0]} … {enrollments[-1]}" if enrollments else ""))
+        st.caption(f"**{len(enrollments)} enrollment numbers found.**" + (f" {enrollments[0]} … {enrollments[-1]}" if enrollments else ""))
 else:
-    f = st.file_uploader("Downloaded result Excel (tool / Colab wala format)", type=["xlsx", "xls", "csv"])
+    f = st.file_uploader("Downloaded result Excel (this tool's or the Colab format)", type=["xlsx", "xls", "csv"])
     if f:
         uploaded_result = pd.read_csv(f, dtype=str) if f.name.lower().endswith(".csv") else pd.read_excel(f, dtype=str)
 
 # ---------------- STEP 2: download ----------------
-if mode != "Result Excel pehle se hai (sirf analysis)":
-    st.subheader("2 · RGPV se result download")
+if mode != "Already have result Excel (analysis only)":
+    st.subheader("2 · Download results from RGPV")
     with st.expander("Speed settings"):
-        workers = st.slider("Ek saath kitne students (zyada = fast, par RGPV block kar sakta hai)", 1, 4, 1)
-        wait = st.slider("Captcha ke baad wait (seconds)", 2.0, 8.0, 5.0, 0.5)
+        workers = st.slider("Students fetched in parallel (more = faster, but RGPV may block)", 1, 4, 1)
+        wait = st.slider("Wait after captcha (seconds)", 2.0, 8.0, 5.0, 0.5)
     est = len(enrollments) * (wait + 4) / max(workers, 1) / 60
     if enrollments:
-        st.caption(f"Andaazan samay: ~{est:.0f} min. Download ke dauraan yeh tab khula rakhein.")
+        st.caption(f"Estimated time: ~{est:.0f} min. Keep this tab open during the download.")
 
     b1, b2, b3 = st.columns([1.2, 1.2, 1])
-    go = b1.button("🚀 Download shuru karein", type="primary", disabled=not enrollments)
-    retry = b2.button("🔁 Sirf failed / captcha wale dobara", disabled=not ss.results)
+    go = b1.button("🚀 Start download", type="primary", disabled=not enrollments)
+    retry = b2.button("🔁 Retry failed / captcha only", disabled=not ss.results)
     if b3.button("🗑 Reset"):
         ss.results, ss.order = {}, []
         st.rerun()
@@ -86,7 +86,7 @@ if mode != "Result Excel pehle se hai (sirf analysis)":
         todo = [e for e in ss.order if ss.results.get(e, {}).get("_status") not in ("ok", "not_found")]
 
     if todo:
-        bar = st.progress(0.0, text="Shuru ho raha hai…")
+        bar = st.progress(0.0, text="Starting…")
         live = st.empty()
         done = 0
         t0 = time.time()
@@ -100,7 +100,7 @@ if mode != "Result Excel pehle se hai (sirf analysis)":
                 eta = (time.time() - t0) / done * (len(todo) - done) / 60
                 icon = {"ok": "✅", "not_found": "❌"}.get(row["_status"], "⚠️")
                 nm = row.get("Student's Name", "")
-                bar.progress(done / len(todo), text=f"{done}/{len(todo)} · {icon} {e} {nm} · ~{eta:.0f} min baaki")
+                bar.progress(done / len(todo), text=f"{done}/{len(todo)} · {icon} {e} {nm} · ~{eta:.0f} min left")
                 live.caption(f"Last: {e} → {nm} | SGPA {row.get('SGPA')} | {row.get('Result Decision')}")
         bar.progress(1.0, text="Download complete ✅")
 
@@ -118,7 +118,7 @@ if mode != "Result Excel pehle se hai (sirf analysis)":
 if uploaded_result is not None and len(uploaded_result):
     df = load_raw(uploaded_result)
     if df.empty:
-        st.error("Is file mein valid enrollment numbers nahi mile.")
+        st.error("No valid enrollment numbers found in this file.")
         st.stop()
 
     st.subheader("3 · Report details")
@@ -133,12 +133,12 @@ if uploaded_result is not None and len(uploaded_result):
     session = d5.text_input("Session (optional)", "")
     college_name = d6.text_input("College", "Gyan Ganga Institute of Technology & Sciences, Jabalpur (M.P.)")
 
-    keep_np = st.checkbox("'Not Published' students ko bhi student list mein rakhein", value=True)
+    keep_np = st.checkbox("Include 'Not Published' students in the student list", value=True)
     if not keep_np:
         df = df[df["Result Decision"].astype(str).str.strip().isin(["-", "", "N/A"]) == False].reset_index(drop=True)
 
     subs = subject_columns(df)
-    with st.expander("✏️ Subject names (zaroorat ho to badlein)", expanded=False):
+    with st.expander("✏️ Subject names (edit if needed)", expanded=False):
         names = pd.DataFrame({"Column": subs, "Code": [pretty_code(c) for c in subs],
                               "Subject name": [KNOWN_SUBJECTS.get(subject_key(c)[0], pretty_code(c)) for c in subs]})
         names = st.data_editor(names, hide_index=True, disabled=["Column", "Code"], width="stretch",
@@ -168,7 +168,7 @@ if uploaded_result is not None and len(uploaded_result):
                        width="stretch")
     x3.download_button("📄 Downloaded raw result", raw_excel(df), f"RGPV_Result_{tag}.xlsx",
                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
-    st.caption("Dashboard file kholkar **Save as PDF** button dabayein — A4 ek page ka PDF ban jayega.")
+    st.caption("Open the dashboard file and click **Save as PDF** to get a one-page A4 PDF.")
 
     tabs = st.tabs(["Dashboard preview", "Subject-wise", "Students"])
     with tabs[0]:
