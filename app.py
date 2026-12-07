@@ -25,7 +25,7 @@ ss.setdefault("results", {})      # enrollment -> row dict
 ss.setdefault("order", [])        # enrollment order
 
 # ---------------- STEP 1: students & data source ----------------
-with step(1, "Select students", "Branch, semester and the students you want"):
+with step(1, "Select students", ""):
     c1, c2, c3, c4 = st.columns(4)
     college = c1.text_input("College code", "0206")
     branch = c2.text_input("Branch code", "AL", help="AL = CSE-AIML, CS = CSE, CD = CSE-DS, IS, EC, ME, CE ...").strip().upper()
@@ -59,7 +59,7 @@ with step(1, "Select students", "Branch, semester and the students you want"):
 n_step = 2
 # ---------------- STEP 2: download ----------------
 if mode != M_FILE:
-    with step(n_step, "Download from RGPV", "Captchas are solved automatically · keep this tab open while it runs"):
+    with step(n_step, "Download from RGPV", "Keep this page open while it runs"):
         with st.expander("Speed settings"):
             workers = st.slider("Students fetched in parallel (more = faster, but RGPV may block)", 1, 4, 1)
             wait = st.slider("Wait after captcha (seconds)", 2.0, 8.0, 5.0, 0.5)
@@ -72,7 +72,7 @@ if mode != M_FILE:
             ss.results, ss.order = {}, []
             st.rerun()
         if enrollments:
-            sp.caption(f"⏱ About {max(est, 1):.0f} min for {len(enrollments)} students")
+            sp.caption(f"Approx. {max(est, 1):.0f} min for {len(enrollments)} students")
 
         todo = []
         if go:
@@ -103,10 +103,10 @@ if mode != M_FILE:
         if ss.results:
             rows = [ss.results[e] for e in ss.order if e in ss.results]
             stat = pd.Series([r["_status"] for r in rows]).value_counts().to_dict()
-            kpis([("Fetched", stat.get("ok", 0), "results downloaded", "#0e7490"),
-                  ("Not published", stat.get("not_found", 0), "no result on RGPV", "#64748b"),
-                  ("Captcha / error", sum(v for k, v in stat.items() if k not in ("ok", "not_found")), "use Retry", "#d97706"),
-                  ("Total", len(ss.order), "students", "#1e3a8a")])
+            kpis([("Fetched", stat.get("ok", 0), "results downloaded", "#1f2933"),
+                  ("Not published", stat.get("not_found", 0), "no result on RGPV", "#52606d"),
+                  ("Captcha / error", sum(v for k, v in stat.items() if k not in ("ok", "not_found")), "use Retry", "#b7791f"),
+                  ("Total", len(ss.order), "students", "#1f2933")])
             uploaded_result = pd.DataFrame(rows)
     n_step += 1
 
@@ -147,22 +147,22 @@ if uploaded_result is not None and len(uploaded_result):
                 branch_label=branch_label, session=session)
     an = analyse(df, subject_names)
 
-    with step(n_step, "Results & reports", "Download the Excel, the dashboard or the raw result"):
-        kpis([("Appeared", an["appeared"], f"{an['not_published']} not published" if an["not_published"] else "result published", "#1e3a8a"),
-              ("Passed", an["passed"], f"incl. {an['grace']} with grace", "#16a34a"),
-              ("Pass %", f"{an['pass_pct']:.1f}%", "cleared all papers", "#0e7490"),
-              ("Failed", an["failed"], f"{an['failed'] * 100 / an['appeared']:.1f}% of appeared" if an["appeared"] else "", "#dc2626"),
-              ("Avg SGPA", f"{an['avg_sgpa']:.2f}", "batch mean", "#7c3aed")])
+    with step(n_step, "Results & reports", ""):
+        kpis([("Appeared", an["appeared"], f"{an['not_published']} not published" if an["not_published"] else "result published", "#1f2933"),
+              ("Passed", an["passed"], f"incl. {an['grace']} with grace", "#1e7b45"),
+              ("Pass %", f"{an['pass_pct']:.1f}%", "cleared all papers", "#1d4e89"),
+              ("Failed", an["failed"], f"{an['failed'] * 100 / an['appeared']:.1f}% of appeared" if an["appeared"] else "", "#b42318"),
+              ("Avg SGPA", f"{an['avg_sgpa']:.2f}", "batch mean", "#1f2933")])
 
         tag = f"{branch_label.replace(' ', '_')}_Sem{sem_no}_{batch}"
         html = build_dashboard(an, meta)
         x1, x2, x3 = st.columns(3)
-        x1.download_button("📘 Result Analysis Excel", build_excel(an, meta), f"Result_Analysis_{tag}.xlsx",
+        x1.download_button("Download Result Analysis (Excel)", build_excel(an, meta), f"Result_Analysis_{tag}.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
                            width="stretch")
-        x2.download_button("📊 Dashboard (HTML → PDF)", html.encode(), f"Dashboard_{tag}.html", "text/html",
+        x2.download_button("Download Dashboard (HTML / PDF)", html.encode(), f"Dashboard_{tag}.html", "text/html",
                            width="stretch")
-        x3.download_button("📄 Raw result sheet", raw_excel(df), f"RGPV_Result_{tag}.xlsx",
+        x3.download_button("Download raw result (Excel)", raw_excel(df), f"RGPV_Result_{tag}.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
         st.caption("Open the dashboard file and click **Save as PDF** for a one-page A4 PDF.")
 
