@@ -1,3 +1,4 @@
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -8,27 +9,21 @@ import streamlit as st
 from analysis import load_raw, analyse, subject_columns, subject_key, pretty_code, KNOWN_SUBJECTS, BRANCH_NAMES
 from dashboard import build_dashboard
 from excel_report import build_excel, raw_excel
+from theme import header, section, footer
 from rgpv_scraper import safe_fetch, build_enrollments, enrollments_from_table
 
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII"}
 ORD = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th", 8: "8th"}
 
-st.set_page_config(page_title="RGPV Result Analyzer · GGITS", page_icon="📊", layout="wide")
-st.markdown("""<style>
-.block-container{padding-top:1.6rem;max-width:1200px}
-.hero{background:linear-gradient(110deg,#121f3d,#1a3a62 55%,#1f5f73);color:#fff;padding:18px 22px;border-radius:14px;margin-bottom:14px}
-.hero h1{font-size:26px;margin:0;color:#fff} .hero p{margin:4px 0 0;opacity:.85;font-size:14px}
-</style>
-<div class="hero"><h1>📊 RGPV Result Analyzer</h1>
-<p>Result download → Official analysis Excel → One-page dashboard · GGITS Jabalpur</p></div>""",
-            unsafe_allow_html=True)
+st.set_page_config(page_title="RGPV Result Analysis Portal · GGITS", page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo.png"), layout="wide")
+header()
 
 ss = st.session_state
 ss.setdefault("results", {})      # enrollment -> row dict
 ss.setdefault("order", [])        # enrollment order
 
 # ---------------- STEP 1: students & data source ----------------
-st.subheader("1 · Students")
+section(1, "Student Selection", "Branch · Semester · Roll numbers")
 c1, c2, c3, c4 = st.columns([1, 1, 1, 1])
 college = c1.text_input("College code", "0206")
 branch = c2.text_input("Branch code", "AL", help="AL = CSE-AIML, CS = CSE, CD = CSE-DS, IS, EC, ME, CE ...").strip().upper()
@@ -63,7 +58,7 @@ else:
 
 # ---------------- STEP 2: download ----------------
 if mode != "Already have result Excel (analysis only)":
-    st.subheader("2 · Download results from RGPV")
+    section(2, "Download Results from RGPV", "Captcha solved automatically")
     with st.expander("Speed settings"):
         workers = st.slider("Students fetched in parallel (more = faster, but RGPV may block)", 1, 4, 1)
         wait = st.slider("Wait after captcha (seconds)", 2.0, 8.0, 5.0, 0.5)
@@ -121,7 +116,7 @@ if uploaded_result is not None and len(uploaded_result):
         st.error("No valid enrollment numbers found in this file.")
         st.stop()
 
-    st.subheader("3 · Report details")
+    section(3 if mode != "Already have result Excel (analysis only)" else 2, "Report Particulars", "Printed on the Excel and dashboard")
     br_codes = df["Enrollment Number"].str[4:6].unique().tolist()
     yr = int(df["Enrollment Number"].str[6:8].mode()[0])
     d1, d2, d3 = st.columns(3)
@@ -129,7 +124,7 @@ if uploaded_result is not None and len(uploaded_result):
     branch_label = d2.text_input("Branch / Section label", BRANCH_NAMES.get(br_codes[0], br_codes[0]) if len(br_codes) == 1 else "Mixed Branches")
     batch = d3.text_input("Batch", f"20{yr:02d}-20{yr + 4:02d}")
     d4, d5, d6 = st.columns(3)
-    sem_no = d4.selectbox("Semester (report par)", list(range(1, 9)), index=int(semester) - 1)
+    sem_no = d4.selectbox("Semester (on report)", list(range(1, 9)), index=int(semester) - 1)
     session = d5.text_input("Session (optional)", "")
     college_name = d6.text_input("College", "Gyan Ganga Institute of Technology & Sciences, Jabalpur (M.P.)")
 
@@ -150,7 +145,7 @@ if uploaded_result is not None and len(uploaded_result):
                 branch_label=branch_label, session=session)
 
     an = analyse(df, subject_names)
-    st.subheader("4 · Result")
+    section(4 if mode != "Already have result Excel (analysis only)" else 3, "Result Summary & Reports", "Download official reports")
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("Appeared", an["appeared"])
     k2.metric("Passed", an["passed"], help=f"Includes {an['grace']} pass with grace")
@@ -181,3 +176,5 @@ if uploaded_result is not None and len(uploaded_result):
     with tabs[2]:
         st.dataframe(df[["Enrollment Number", "Student's Name"] + subs + ["SGPA", "CGPA", "Result Decision"]],
                      hide_index=True, width="stretch")
+
+footer()
