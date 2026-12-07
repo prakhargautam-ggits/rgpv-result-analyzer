@@ -1,13 +1,11 @@
-"""Official portal look (government-site style) for the Streamlit app."""
+"""Modern look for the Streamlit app: gradient hero, white step cards, KPI tiles."""
 import base64
+import html as _html
 import os
-from datetime import datetime
 
 import streamlit as st
 
-NAVY = "#0b2f6b"
-SAFFRON = "#ff9933"
-GREEN = "#138808"
+INK = "#0f1c3f"
 
 
 def _logo_b64():
@@ -20,80 +18,75 @@ def _logo_b64():
 
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Serif:wght@600;700&display=swap');
-html, body, [class*="css"], .stApp, input, textarea, button, select {{font-family:'Noto Sans','Noto Sans Devanagari',Arial,sans-serif !important}}
-.stApp {{background:#eef1f6;overflow-x:hidden}}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+html, body, .stApp, input, textarea, button, select {{font-family:'Inter',system-ui,sans-serif}}
+.stApp {{background:
+  radial-gradient(900px 420px at 92% -8%, rgba(20,122,133,.13), transparent 60%),
+  radial-gradient(800px 380px at -5% 8%, rgba(37,99,235,.10), transparent 60%),
+  #f4f6fb}}
 [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {{display:none !important}}
 #MainMenu, footer {{visibility:hidden}}
-.block-container {{max-width:1180px;padding:0 1rem !important}}
+.block-container {{max-width:1120px;padding:1.6rem 1rem 0 !important}}
 
-/* ---- top tricolour + utility strip ---- */
-.full {{width:100vw;margin-left:calc(50% - 50vw)}}
-.wrap {{max-width:1180px;margin:0 auto;padding:0 1rem}}
-.gov-tri {{height:6px;background:linear-gradient(90deg,{SAFFRON} 0 33.33%,#ffffff 33.33% 66.66%,{GREEN} 66.66%)}}
-.gov-util {{background:#1f2937;color:#d1d5db;font-size:11.5px;padding:5px 0}}
-.gov-util .wrap {{display:flex;justify-content:space-between}}
-.gov-util b {{color:#fff;font-weight:600}}
+/* hero */
+.hero {{position:relative;overflow:hidden;border-radius:22px;padding:26px 30px;color:#fff;margin-bottom:22px;
+  background:linear-gradient(120deg,#0f1c3f 0%,#1e3a8a 48%,#0e7490 100%);box-shadow:0 18px 40px -18px rgba(15,28,63,.55)}}
+.hero:before,.hero:after {{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}}
+.hero:before {{width:340px;height:340px;right:-90px;top:-150px}}
+.hero:after {{width:220px;height:220px;right:140px;bottom:-140px;background:rgba(255,255,255,.05)}}
+.hero .row {{display:flex;align-items:center;gap:18px;position:relative;z-index:1}}
+.hero img {{width:66px;height:66px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}}
+.hero .eyebrow {{font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;opacity:.75;font-weight:600}}
+.hero h1 {{font-family:'Plus Jakarta Sans',sans-serif;font-size:31px;font-weight:800;margin:2px 0 4px;color:#fff;padding:0;line-height:1.15}}
+.hero p {{margin:0;font-size:14.5px;opacity:.85}}
+.chips {{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}}
+.chips span {{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+  padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:500}}
 
-/* ---- masthead ---- */
-.gov-mast {{background:#fff;padding:14px 0;border-bottom:1px solid #d7dde8}}
-.gov-mast .in {{display:flex;align-items:center;gap:16px}}
-.gov-mast img {{width:76px;height:76px}}
-.gov-mast .t1 {{font-family:'Noto Sans Devanagari',sans-serif;font-size:15px;color:#374151;font-weight:500}}
-.gov-mast .t2 {{font-family:'Noto Serif',serif;font-size:27px;font-weight:700;color:{NAVY};line-height:1.15}}
-.gov-mast .t3 {{font-size:12.5px;color:#4b5563;margin-top:2px}}
-.gov-mast .seal {{margin-left:auto;text-align:right;font-size:11.5px;color:#4b5563;border-left:3px solid {SAFFRON};padding-left:12px}}
-.gov-mast .seal b {{display:block;color:{NAVY};font-size:13px}}
+/* step cards */
+[data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .step) {{background:#fff;border:1px solid #e6eaf2 !important;border-radius:18px !important;
+  box-shadow:0 8px 28px -12px rgba(15,28,63,.12);padding:18px 20px 20px !important;margin-bottom:8px}}
+.step {{display:flex;align-items:center;gap:14px;margin:4px 0 6px}}
+.step .n {{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;
+  background:linear-gradient(135deg,#1e3a8a,#0e7490);box-shadow:0 6px 14px -6px rgba(14,116,144,.8);flex:none}}
+.step .t {{font-family:'Plus Jakarta Sans',sans-serif !important;font-size:18px;font-weight:700;color:{INK};line-height:1.2}}
+.step .s {{font-size:13px;color:#64748b;margin-top:1px}}
 
-/* ---- navy nav bar ---- */
-.gov-nav {{background:{NAVY};margin-bottom:18px;border-bottom:3px solid {SAFFRON}}}
-.gov-nav .wrap {{display:flex;gap:2px}}
-.gov-nav span {{color:#fff;font-size:13px;font-weight:600;padding:10px 16px;letter-spacing:.2px}}
-.gov-nav span.on {{background:#123f8a}}
-.gov-nav span.r {{margin-left:auto;font-weight:400;opacity:.85}}
+/* inputs */
+[data-testid="stWidgetLabel"] p {{font-weight:600 !important;color:#334155 !important;font-size:13px !important}}
+[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="base-input"] {{border-radius:10px !important;background:#f8fafc !important;border-color:#e2e8f0 !important}}
+[data-testid="stFileUploader"] section {{background:#f8fafc;border:1.5px dashed #b6c3d8;border-radius:14px}}
+[data-testid="stExpander"] details {{border:1px solid #e6eaf2 !important;border-radius:12px !important;background:#fbfcfe}}
+[data-testid="stCaptionContainer"] {{color:#64748b}}
 
-/* ---- notice ticker ---- */
-.gov-notice {{background:#fff8e6;border:1px solid #f3d9a4;border-left:5px solid {SAFFRON};padding:8px 14px;font-size:13px;color:#5b4410;border-radius:3px;margin-bottom:16px}}
-.gov-notice b {{color:#9a5b00}}
+/* buttons */
+.stButton > button, [data-testid="stDownloadButton"] button {{border-radius:11px !important;font-weight:600 !important;
+  border:1px solid #dbe2ee !important;background:#fff !important;color:{INK} !important;transition:all .15s}}
+.stButton > button:hover, [data-testid="stDownloadButton"] button:hover {{transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(15,28,63,.45)}}
+.stButton > button[kind="primary"], [data-testid="stDownloadButton"] button[kind="primary"] {{border:0 !important;color:#fff !important;
+  background:linear-gradient(120deg,#1e3a8a,#0e7490) !important;box-shadow:0 10px 22px -12px rgba(14,116,144,.9)}}
+.stButton > button:disabled {{opacity:.45;transform:none;box-shadow:none}}
+[data-testid="stProgress"] > div > div > div > div {{background:linear-gradient(90deg,#2563eb,#14b8a6) !important}}
 
-/* ---- section panels ---- */
-.gov-sec {{display:flex;align-items:center;gap:10px;background:{NAVY};color:#fff;padding:9px 14px;border-radius:4px 4px 0 0;margin-top:20px}}
-.gov-sec .n {{background:{SAFFRON};color:#1f2937;font-weight:700;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px}}
-.gov-sec .h {{font-weight:700;font-size:15.5px;letter-spacing:.3px}}
-.gov-sec .s {{margin-left:auto;font-size:12px;opacity:.8}}
-.gov-rule {{height:3px;background:linear-gradient(90deg,{SAFFRON},#fff,{GREEN});margin-bottom:12px}}
+/* KPI tiles */
+.kpis {{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;margin:6px 0 14px}}
+.kpi {{background:linear-gradient(180deg,#fff,#fbfcfe);border:1px solid #e6eaf2;border-radius:14px;padding:12px 14px 12px 16px;position:relative;overflow:hidden}}
+.kpi:before {{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}}
+.kpi .l {{font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:#64748b;font-weight:600}}
+.kpi .v {{font-family:'Plus Jakarta Sans',sans-serif;font-size:26px;font-weight:800;color:var(--c);line-height:1.2;margin-top:2px}}
+.kpi .d {{font-size:12px;color:#94a3b8}}
 
-/* ---- widgets ---- */
-label, [data-testid="stWidgetLabel"] p {{font-weight:600 !important;color:#1f2937 !important;font-size:13.5px !important}}
-[data-baseweb="input"], [data-baseweb="select"] > div, [data-testid="stNumberInput"] > div > div {{border-radius:3px !important}}
-[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input {{background:#fff}}
-.stButton > button, [data-testid="stDownloadButton"] button {{border-radius:3px !important;font-weight:600 !important;border:1px solid {NAVY} !important;color:{NAVY} !important;background:#fff !important}}
-.stButton > button[kind="primary"], [data-testid="stDownloadButton"] button[kind="primary"] {{background:{NAVY} !important;color:#fff !important}}
-.stButton > button:hover, [data-testid="stDownloadButton"] button:hover {{border-color:{SAFFRON} !important;box-shadow:0 0 0 2px #ffd9a8}}
-.stButton > button:disabled {{opacity:.45}}
-[data-testid="stExpander"] {{background:#fff;border:1px solid #d7dde8 !important;border-radius:3px}}
-[data-testid="stRadio"] > div {{background:#fff;border:1px solid #d7dde8;border-radius:3px;padding:8px 12px}}
-[data-testid="stFileUploader"] section {{background:#fff;border:1.5px dashed #9fb0cf;border-radius:3px}}
-[data-testid="stProgress"] > div > div > div > div {{background:linear-gradient(90deg,{SAFFRON},{GREEN}) !important}}
-[data-testid="stCaptionContainer"] {{color:#374151}}
+/* tabs */
+.stTabs [data-baseweb="tab-list"] {{gap:6px;background:#eef2f8;padding:5px;border-radius:12px;width:fit-content}}
+.stTabs [data-baseweb="tab"] {{border-radius:9px;padding:6px 16px;font-weight:600;color:#475569}}
+.stTabs [aria-selected="true"] {{background:#fff !important;color:{INK} !important;box-shadow:0 2px 8px rgba(15,28,63,.10)}}
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{display:none}}
 
-/* ---- stat tiles ---- */
-[data-testid="stMetric"] {{background:#fff;border:1px solid #d7dde8;border-top:4px solid {NAVY};border-radius:3px;padding:10px 14px}}
-[data-testid="stMetricLabel"] p {{text-transform:uppercase;font-size:11.5px !important;letter-spacing:.6px;color:#4b5563 !important}}
-[data-testid="stMetricValue"] {{color:{NAVY};font-weight:700}}
-
-/* ---- tabs ---- */
-.stTabs [data-baseweb="tab-list"] {{gap:4px;border-bottom:2px solid {NAVY}}}
-.stTabs [data-baseweb="tab"] {{background:#dfe5f0;border-radius:3px 3px 0 0;padding:6px 16px;font-weight:600}}
-.stTabs [aria-selected="true"] {{background:{NAVY} !important;color:#fff !important}}
-.stTabs [data-baseweb="tab-highlight"] {{display:none}}
-
-/* ---- footer ---- */
-.gov-foot {{background:#14213d;color:#cbd5e1;margin-top:34px;padding:18px 0 10px;font-size:12px}}
-.gov-foot .g {{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:20px}}
-.gov-foot b {{color:#fff;display:block;margin-bottom:4px;font-size:13px}}
-.gov-foot .c {{border-top:1px solid #2d3b5c;margin-top:12px;padding-top:8px;text-align:center;color:#94a3b8;font-size:11.5px}}
-@media (max-width:700px){{.gov-mast .seal,.gov-nav span.r,.gov-util .wrap span:last-child{{display:none}} .gov-mast .t2{{font-size:20px}} .gov-mast img{{width:56px;height:56px}} .gov-sec .s{{display:none}} .gov-foot .g{{grid-template-columns:1fr}}}}
+.foot {{text-align:center;color:#94a3b8;font-size:12px;padding:26px 0 18px}}
+@media (max-width:700px) {{
+  .hero {{padding:20px}} .hero h1 {{font-size:23px}} .hero img {{width:52px;height:52px}}
+  .kpis {{grid-template-columns:repeat(2,1fr)}}
+}}
 </style>
 """
 
@@ -101,31 +94,30 @@ label, [data-testid="stWidgetLabel"] p {{font-weight:600 !important;color:#1f293
 def header():
     logo = _logo_b64()
     img = f'<img src="data:image/png;base64,{logo}" alt="GGITS">' if logo else ""
-    today = datetime.now().strftime("%d %B %Y")
     st.markdown(CSS + f"""
-<div class="full gov-tri"></div>
-<div class="full gov-util"><div class="wrap"><span><b>Gyan Ganga Institute of Technology &amp; Sciences, Jabalpur</b> · Affiliated to RGPV, Bhopal</span><span>{today}</span></div></div>
-<div class="full gov-mast"><div class="wrap in">{img}
-<div><div class="t1">आरजीपीवी परिणाम विश्लेषण पोर्टल</div>
-<div class="t2">RGPV Result Analysis Portal</div>
-<div class="t3">Result Download · Official Analysis Report · One-page Dashboard</div></div>
-<div class="seal"><b>GGITS, Jabalpur (M.P.)</b>For faculty &amp; class coordinators</div></div></div>
-<div class="full gov-nav"><div class="wrap"><span class="on">Result Analysis</span><span class="r">Data source: result.rgpv.ac.in</span></div></div>
-<div class="gov-notice"><b>Notice:</b> Enter the branch, semester and roll numbers, or upload a roll list. Keep this page open while results are being downloaded.</div>
+<div class="hero"><div class="row">{img}<div>
+<div class="eyebrow">GGITS Jabalpur · RGPV results</div>
+<h1>RGPV Result Analyzer</h1>
+<p>Download results, get the analysis Excel and a one-page dashboard, in one go.</p></div></div>
+<div class="chips"><span>⚡ Captcha solved automatically</span><span>📘 Analysis Excel</span><span>📊 One-page A4 dashboard</span><span>📄 Raw result sheet</span></div></div>
 """, unsafe_allow_html=True)
 
 
-def section(num, title, sub=""):
-    st.markdown(f'<div class="gov-sec"><span class="n">{num}</span><span class="h">{title}</span>'
-                f'<span class="s">{sub}</span></div><div class="gov-rule"></div>', unsafe_allow_html=True)
+def step(num, title, sub=""):
+    box = st.container(border=True)
+    box.markdown(f'<div class="step"><span class="n">{num}</span><div><div class="t">{_html.escape(title)}</div>'
+                 f'<div class="s">{_html.escape(sub)}</div></div></div>', unsafe_allow_html=True)
+    return box
+
+
+def kpis(items):
+    """items: list of (label, value, sub, color)"""
+    tiles = "".join(f'<div class="kpi" style="--c:{c}"><div class="l">{_html.escape(str(l))}</div>'
+                    f'<div class="v">{_html.escape(str(v))}</div><div class="d">{_html.escape(str(d))}</div></div>'
+                    for l, v, d, c in items)
+    st.markdown(f'<div class="kpis" style="--n:{len(items)}">{tiles}</div>', unsafe_allow_html=True)
 
 
 def footer():
-    yr = datetime.now().year
-    st.markdown(f"""
-<div class="full gov-foot"><div class="wrap"><div class="g">
-<div><b>Gyan Ganga Institute of Technology &amp; Sciences</b>Bargi Hills, Jabalpur (M.P.)<br>Affiliated to Rajiv Gandhi Proudyogiki Vishwavidyalaya, Bhopal</div>
-<div><b>Reports generated</b>Result Analysis Excel<br>One-page A4 Dashboard<br>Downloaded result sheet</div>
-<div><b>Data</b>Results are fetched from result.rgpv.ac.in at the time of use. Nothing is stored on this portal.</div>
-</div><div class="c">© {yr} GGITS, Jabalpur · RGPV Result Analysis Portal</div></div></div>
-""", unsafe_allow_html=True)
+    st.markdown('<div class="foot">GGITS Jabalpur · Results fetched live from result.rgpv.ac.in · Nothing is stored</div>',
+                unsafe_allow_html=True)
